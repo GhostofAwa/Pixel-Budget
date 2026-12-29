@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fortnightly Budget</title>
+<meta name="theme-color" content="#15803d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#0f3d24;--green:#15803d;--leaf:#22c55e;--pale:#dcefe1;--red:#c62828;--purple:#7e22ce}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding-bottom:225px;color:var(--ink);font:19px/1.1 VT323,monospace;background:repeating-conic-gradient(#eaf6ed 0 25%,#f4fbf6 0 50%) 0 0/8px 8px}
+.app{max-width:540px;margin:auto;padding:16px 14px}
+/* notched pixel frame */
+.box,.btn,input{--c:var(--ink);box-shadow:0 -3px var(--c),0 3px var(--c),-3px 0 var(--c),3px 0 var(--c)}
+.box{background:#fff;margin-bottom:18px}
+h1,h2,.label,.btn{font-family:Silkscreen,monospace;margin:0}
+.btn{appearance:none;border:0;cursor:pointer;text-transform:uppercase;box-shadow:0 -3px var(--c),0 3px var(--c),-3px 0 var(--c),3px 0 var(--c),inset 0 -4px #0003}
+.btn:active{transform:translateY(2px);box-shadow:0 -3px var(--c),0 3px var(--c),-3px 0 var(--c),3px 0 var(--c),inset 0 -1px #0003}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn:focus-visible,input:focus-visible{outline:3px dashed var(--leaf);outline-offset:5px}
+.ico{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;flex:none}
+.header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:var(--green);color:#fff}
+h1{font-size:17px}
+.header p{margin:5px 0 0;color:#dcfce7}
+.header-actions{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.reset-btn,.cfg-btn{font-size:11px;padding:8px 10px;background:#fff;color:var(--green);white-space:nowrap}
+.cfg-btn{font-size:9px;padding:6px 8px;background:#dcfce7;color:var(--ink)}
+.reset-btn.red{background:var(--red);color:#fff;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{filter:brightness(1.3)}}
+.sync-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:17px;background:#fff}
+.sync-pill{font-family:Silkscreen,monospace;font-size:10px;padding:4px 7px;background:var(--pale);color:var(--ink)}
+.sync-pill.pending{background:#fef3c7;color:#713f12}
+.sync-pill.offline{background:#fee2e2;color:#7f1d1d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.card{padding:10px;min-width:0}
+.label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--green)}
+.amt{font-size:36px;margin-top:8px;overflow-wrap:anywhere}
+.amt.negative{color:var(--red)}
+.bar{height:12px;margin:4px 0 6px;padding:2px;background:var(--pale)}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--fill,var(--leaf)) 0 6px,transparent 6px 8px)}
+.bar i.low{--fill:#f59e0b}
+.sub{font-size:17px;color:#3b6950}
+.carry{display:inline-block;margin-top:6px;padding:2px 6px;background:#fef3c7;color:#713f12}
+.weeks{margin-top:8px;padding-top:6px;border-top:3px dotted var(--pale)}
+.weeks div,.row{display:flex;justify-content:space-between;gap:8px}
+.weeks b,.row b{font-weight:400}
+.visa-card{--c:#3b0764;display:flex;justify-content:space-between;align-items:center;padding:12px;background:#faf5ff;color:var(--purple)}
+.visa-card .label{color:var(--purple);margin-bottom:4px}
+.visa-card .sub{color:var(--purple)}
+.total{font-size:36px}
+.savings{padding:12px}
+.savings header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
+h2{font-size:13px}
+.row{padding:6px 0;border-bottom:3px dotted var(--pale);font-size:21px}
+.savings .sub{margin-top:8px}
+.status{display:none;padding:10px 12px;background:#dcfce7}
+.status.show{display:block}
+.status.err{--c:#7f1d1d;background:#fee2e2;color:#7f1d1d}
+.dock{position:fixed;inset:auto 0 0;z-index:20;background:#fff;border-top:4px solid var(--ink);padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.dock>div{max-width:540px;margin:auto}
+.pills{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px}
+.cat-pill{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 9px;font-size:10px;background:#eaf6ed;color:var(--ink)}
+.cat-pill.active{background:var(--green);color:#fff}
+.visa-btn{--c:#3b0764;width:100%;margin-bottom:14px;padding:8px 8px 11px;font-size:12px;background:#f3e8ff;color:var(--purple)}
+.visa-btn.selected{background:var(--purple);color:#fff}
+.inputs{display:flex;gap:11px;padding:0 3px}
+input{appearance:none;border:0;border-radius:0;background:#fff;color:var(--ink);font:24px VT323,monospace;padding:7px 8px;min-width:0}
+.submit-btn{min-width:74px;font-size:14px;font-weight:700;background:var(--leaf);color:var(--ink)}
+.loader,.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#0f3d24bf;padding:16px}
+.loader.active,.modal.active{display:grid}
+.loader .box,.modal .box{padding:22px;margin:0;width:100%;max-width:420px;text-align:center}
+.modal .box{text-align:left}
+.modal label{display:block;font-family:Silkscreen,monospace;font-size:10px;margin:12px 0 6px}
+.modal input{width:100%;font-size:18px}
+.modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.modal-actions .btn{padding:9px 12px;font-size:11px;background:var(--leaf);color:var(--ink)}
+.modal-actions .btn.alt{background:var(--pale)}
+#dollarGrid{display:grid;grid-template-columns:repeat(9,11px);grid-auto-rows:11px;gap:1px;justify-content:center;margin-bottom:14px}
+.px.ink{background:var(--pale)}
+.px.ink.active{background:var(--leaf);box-shadow:inset -3px -3px var(--green)}
+@media (prefers-reduced-motion:reduce){.reset-btn.red{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header box">
+    <div><h1 id="cycleTitle">Cycle --</h1><p id="resetMeta">Next Tue: --</p></div>
+    <div class="header-actions">
+      <button id="resetBtn" class="btn reset-btn" onclick="handleReset()">Reset OK</button>
+      <button type="button" class="btn cfg-btn" onclick="openConfigModal()">API / PIN</button>
+    </div>
+  </div>
+  <div class="sync-bar box">
+    <span id="syncText">Ready</span>
+    <span id="syncPill" class="sync-pill">SYNCED</span>
+  </div>
+  <div id="statusBanner" class="box status" role="status"></div>
+  <div class="grid">
+    <div class="card box"><div class="label" data-icon="Grocery">Grocery</div><div id="rem-Grocery" class="amt">$0.00</div><div class="bar"><i id="bar-Grocery"></i></div><div id="sub-Grocery" class="sub"></div><div id="carry-Grocery"></div></div>
+    <div class="card box"><div class="label" data-icon="Discretionary">Discretionary</div><div id="rem-Discretionary" class="amt">$0.00</div><div class="bar"><i id="bar-Discretionary"></i></div><div id="sub-Discretionary" class="sub"></div><div id="carry-Discretionary"></div>
+      <div class="weeks"><div>Week 1 <b id="wk1">$0</b></div><div>Week 2 <b id="wk2">$0</b></div></div></div>
+    <div class="card box"><div class="label" data-icon="Gas">Gas</div><div id="rem-Gas" class="amt">$0.00</div><div class="bar"><i id="bar-Gas"></i></div><div id="sub-Gas" class="sub"></div><div id="carry-Gas"></div></div>
+    <div class="card box"><div class="label" data-icon="Maintenance">Maintenance</div><div id="rem-Maintenance" class="amt">$0.00</div><div class="bar"><i id="bar-Maintenance"></i></div><div id="sub-Maintenance" class="sub"></div><div id="carry-Maintenance"></div></div>
+  </div>
+  <div class="visa-card box">
+    <div><div class="label">Purple Visa</div><div class="sub">This cycle</div></div>
+    <div id="purpleVisaTotal" class="total">$0.00</div>
+  </div>
+  <div class="savings box">
+    <header><h2>Savings</h2><span id="savingsTotal" class="total">$0.00</span></header>
+    <div class="row">Maintenance <b id="sav-maintenance">$0.00</b></div>
+    <div class="row">Grocery <b id="sav-grocery">$0.00</b></div>
+    <div class="row">General <b id="sav-general">$0.00</b></div>
+    <div class="sub">Never resets. To withdraw, edit Config.</div>
+  </div>
+</div>
+
+<div class="dock"><div>
+  <div class="pills">
+    <button type="button" class="btn cat-pill active" data-cat="Grocery" data-icon="Grocery" onclick="selectCat('Grocery')">Grocery</button>
+    <button type="button" class="btn cat-pill" data-cat="Discretionary" data-icon="Discretionary" onclick="selectCat('Discretionary')">Disc.</button>
+    <button type="button" class="btn cat-pill" data-cat="Gas" data-icon="Gas" onclick="selectCat('Gas')">Gas</button>
+    <button type="button" class="btn cat-pill" data-cat="Maintenance" data-icon="Maintenance" onclick="selectCat('Maintenance')">Maint.</button>
+  </div>
+  <button type="button" id="visaBtn" class="btn visa-btn selected" onclick="togglePurpleVisa()">Purple Visa: yes</button>
+  <div class="inputs">
+    <input id="amountInput" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" aria-label="Amount" style="flex:1;width:0">
+    <input id="noteInput" type="text" placeholder="Note" aria-label="Note" style="width:105px">
+    <button id="submitBtn" class="btn submit-btn" onclick="handleAdd()">Add</button>
+  </div>
+</div></div>
+
+<div id="loaderOverlay" class="loader">
+  <div class="box"><div id="dollarGrid"></div><div id="loaderText" class="label">Saving...</div></div>
+</div>
+
+<div id="configModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+  <div class="box">
+    <h2 id="cfgTitle">Connect Apps Script</h2>
+    <label for="apiUrlInput">Web App /exec URL</label>
+    <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="pinInput">APP_PIN</label>
+    <input id="pinInput" type="password" placeholder="Your secret PIN">
+    <div class="modal-actions">
+      <button type="button" class="btn alt" onclick="closeConfigModal()">Cancel</button>
+      <button type="button" class="btn" onclick="saveConfigModal()">Save & Sync</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = ['Grocery', 'Discretionary', 'Gas', 'Maintenance'];
+const DOLLAR_MASK = '000010000/000010000/011111110/110010011/110010000/111010000/011111110/000010111/000010011/110010011/011111110/000010000/000010000'.split('/');
+const ICONS = {
+  Grocery: '00001000/00010000/01101100/11111110/11111110/11111110/01111100/00101000',
+  Discretionary: '00010000/00010000/00111000/11111110/01111100/00111000/01101100/01000100',
+  Gas: '11111000/10001010/10001001/11111001/11111101/11111101/11111010/11111000',
+  Maintenance: '01100000/11000000/11001000/11111000/00111100/00001110/00000111/00000011'
+};
+
+const STORAGE_KEYS = {
+  cfg: 'budget_pwa_cfg_v1',
+  state: 'budget_pwa_state_v1',
+  queue: 'budget_pwa_queue_v1'
+};
+
+let selectedCategory = 'Grocery';
+let isPurpleVisa = true;
+let busyTimer = null;
+let dollarPixels = [];
+let fillIndex = 0;
+let dollarTimer = null;
+let isSyncing = false;
+
+const $ = id => document.getElementById(id);
+
+function loadCfg() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.cfg) || '{}'); } catch (_) { return {}; }
+}
+function saveCfg(cfg) {
+  localStorage.setItem(STORAGE_KEYS.cfg, JSON.stringify(cfg));
+}
+function loadCachedState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.state) || 'null'); } catch (_) { return null; }
+}
+function saveCachedState(st) {
+  if (st) localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(st));
+}
+function loadQueue() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.queue) || '[]'); } catch (_) { return []; }
+}
+function saveQueue(q) {
+  localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(q));
+}
+
+function icon(mask) {
+  const d = mask.split('/').map((row, y) =>
+    [...row].map((c, x) => c === '1' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('');
+  return `<svg class="ico" viewBox="0 0 8 8" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+
+function initDollarLoader() {
+  DOLLAR_MASK.forEach(row => [...row].forEach(c => {
+    const cell = document.createElement('div');
+    cell.className = c === '1' ? 'px ink' : 'px';
+    $('dollarGrid').appendChild(cell);
+    if (c === '1') dollarPixels.push(cell);
+  }));
+  dollarPixels.reverse();
+}
+
+function clearDollar() {
+  fillIndex = 0;
+  dollarPixels.forEach(px => px.classList.remove('active'));
+}
+
+function startDollarLoader(label) {
+  $('loaderText').textContent = label || 'Resetting...';
+  $('loaderOverlay').classList.add('active');
+  clearDollar();
+  clearInterval(dollarTimer);
+  dollarTimer = setInterval(() => {
+    if (fillIndex < dollarPixels.length) dollarPixels[fillIndex].classList.add('active');
+    if (++fillIndex > dollarPixels.length + 10) clearDollar();
+  }, 35);
+}
+
+function stopDollarLoader() {
+  clearInterval(dollarTimer);
+  clearDollar();
+  $('loaderOverlay').classList.remove('active');
+}
+
+function fmt(n) {
+  const num = Number(n) || 0;
+  return (num < 0 ? '-' : '') + '$' + Math.abs(num).toFixed(2);
+}
+
+function showStatus(msg, isErr) {
+  $('statusBanner').textContent = msg;
+  $('statusBanner').className = 'box status show' + (isErr ? ' err' : '');
+}
+
+function updateSyncUi(customText) {
+  const q = loadQueue();
+  const online = navigator.onLine;
+  const pill = $('syncPill');
+  const text = $('syncText');
+
+  if (q.length > 0) {
+    pill.textContent = `QUEUED (${q.length})`;
+    pill.className = 'sync-pill pending';
+    text.textContent = customText || (online ? 'Waiting to sync...' : 'Saved offline');
+  } else if (!online) {
+    pill.textContent = 'OFFLINE';
+    pill.className = 'sync-pill offline';
+    text.textContent = customText || 'Showing cached budget';
+  } else if (isSyncing) {
+    pill.textContent = 'SYNCING';
+    pill.className = 'sync-pill pending';
+    text.textContent = customText || 'Updating Google Sheet...';
+  } else {
+    pill.textContent = 'SYNCED';
+    pill.className = 'sync-pill';
+    text.textContent = customText || 'Live with Google Sheet';
+  }
+}
+
+function selectCat(cat) {
+  selectedCategory = cat;
+  document.querySelectorAll('.cat-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.cat === cat));
+  $('amountInput').focus();
+}
+
+function renderVisaBtn() {
+  $('visaBtn').classList.toggle('selected', isPurpleVisa);
+  $('visaBtn').textContent = 'Purple Visa: ' + (isPurpleVisa ? 'yes' : 'no');
+}
+
+function togglePurpleVisa() {
+  isPurpleVisa = !isPurpleVisa;
+  renderVisaBtn();
+}
+
+function renderState(state) {
+  if (!state) return;
+  $('cycleTitle').textContent = 'Cycle ' + state.currentCycle;
+  $('resetMeta').textContent = 'Next Tue: ' + (state.nextDueResetDate || '--');
+  $('resetBtn').className = 'btn reset-btn' + (state.isResetDue ? ' red' : '');
+  $('resetBtn').textContent = state.isResetDue ? 'Reset due' : 'Reset OK';
+
+  CATS.forEach(cat => {
+    const d = state.categories[cat];
+    $('rem-' + cat).textContent = fmt(d.remaining);
+    $('rem-' + cat).classList.toggle('negative', d.remaining < 0);
+    const left = d.available > 0 ? Math.max(0, Math.min(1, d.remaining / d.available)) : 0;
+    $('bar-' + cat).style.width = (left * 100) + '%';
+    $('bar-' + cat).classList.toggle('low', left < 0.25);
+    $('sub-' + cat).textContent = fmt(d.spent) + ' of ' + fmt(d.available) + ' spent';
+    $('carry-' + cat).innerHTML = d.carryover < 0 ? '<span class="carry">Carried ' + fmt(d.carryover) + '</span>' : '';
+  });
+
+  $('wk1').textContent = fmt(state.discretionaryWeeks.week1Remaining);
+  $('wk2').textContent = fmt(state.discretionaryWeeks.week2Remaining);
+  $('purpleVisaTotal').textContent = fmt(state.purpleVisaTotal);
+  $('sav-maintenance').textContent = fmt(state.savings.maintenance);
+  $('sav-grocery').textContent = fmt(state.savings.grocery);
+  $('sav-general').textContent = fmt(state.savings.general);
+  $('savingsTotal').textContent = fmt(state.totalSavings);
+}
+
+function applyOptimisticTx(state, amount, category, isPurpleVisa) {
+  const base = state || {
+    currentCycle: 1,
+    nextDueResetDate: '--',
+    isResetDue: false,
+    categories: {
+      Grocery: { base: 0, carryover: 0, available: 0, spent: 0, remaining: 0 },
+      Discretionary: { base: 0, carryover: 0, available: 0, spent: 0, remaining: 0 },
+      Gas: { base: 0, carryover: 0, available: 0, spent: 0, remaining: 0 },
+      Maintenance: { base: 0, carryover: 0, available: 0, spent: 0, remaining: 0 }
+    },
+    discretionaryWeeks: { basePerWeek: 0, week1Remaining: 0, week2Remaining: 0 },
+    purpleVisaTotal: 0,
+    savings: { maintenance: 0, grocery: 0, general: 0 },
+    totalSavings: 0
+  };
+  const next = JSON.parse(JSON.stringify(base));
+  const catObj = next.categories[category];
+  catObj.spent = Math.round((catObj.spent + amount) * 100) / 100;
+  catObj.remaining = Math.round((catObj.available - catObj.spent) * 100) / 100;
+
+  if (category === 'Discretionary') {
+    const avail = catObj.available;
+    const spent = catObj.spent;
+    const weekBase = Math.round((avail / 2) * 100) / 100;
+    next.discretionaryWeeks.week1Remaining = Math.round(Math.max(0, weekBase - spent) * 100) / 100;
+    next.discretionaryWeeks.week2Remaining = Math.round((spent <= weekBase ? weekBase : avail - spent) * 100) / 100;
+  }
+  if (isPurpleVisa) {
+    next.purpleVisaTotal = Math.round((next.purpleVisaTotal + amount) * 100) / 100;
+  }
+  return next;
+}
+
+async function apiGetState() {
+  const cfg = loadCfg();
+  if (!cfg.apiUrl || !cfg.pin) throw new Error('Set your Apps Script URL and PIN first.');
+  const url = `${cfg.apiUrl}?action=state&pin=${encodeURIComponent(cfg.pin)}`;
+  const res = await fetch(url, { cache: 'no-store' });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Failed to load state.');
+  return data.state;
+}
+
+async function apiPost(payload) {
+  const cfg = loadCfg();
+  if (!cfg.apiUrl || !cfg.pin) throw new Error('Set your Apps Script URL and PIN first.');
+  const res = await fetch(cfg.apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...payload, pin: cfg.pin })
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+async function flushQueue() {
+  if (isSyncing || !navigator.onLine) return;
+  const cfg = loadCfg();
+  if (!cfg.apiUrl || !cfg.pin) return;
+
+  const queue = loadQueue();
+  isSyncing = true;
+  updateSyncUi();
+
+  try {
+    let latestState = null;
+    if (queue.length > 0) {
+      const resp = await apiPost({ action: 'sync', items: queue });
+      saveQueue([]);
+      latestState = resp.state;
+    } else {
+      latestState = await apiGetState();
+    }
+    if (latestState) {
+      saveCachedState(latestState);
+      renderState(latestState);
+    }
+  } catch (_) {
+    // Keep queued items and cached state; retry on next event
+  } finally {
+    isSyncing = false;
+    updateSyncUi();
+  }
+}
+
+function setModalBusy(busy, label) {
+  $('resetBtn').disabled = busy;
+  clearTimeout(busyTimer);
+  if (busy) {
+    startDollarLoader(label);
+    busyTimer = setTimeout(() => {
+      setModalBusy(false);
+      showStatus('Timed out. Check connection and try again.', true);
+    }, 15000);
+  } else {
+    stopDollarLoader();
+  }
+}
+
+function handleAdd() {
+  const amount = parseFloat($('amountInput').value);
+  if (!amount || amount <= 0) {
+    showStatus('Enter an amount above $0.', true);
+    return;
+  }
+  const note = $('noteInput').value.trim();
+  const visa = isPurpleVisa;
+  const cat = selectedCategory;
+  const item = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    timestamp: new Date().toISOString(),
+    amount,
+    category: cat,
+    note,
+    isPurpleVisa: visa
+  };
+
+  // 1. Save to local outbox
+  const q = loadQueue();
+  q.push(item);
+  saveQueue(q);
+
+  // 2. Instant optimistic UI update
+  const updated = applyOptimisticTx(loadCachedState(), amount, cat, visa);
+  saveCachedState(updated);
+  renderState(updated);
+
+  $('amountInput').value = '';
+  $('noteInput').value = '';
+  showStatus('Added ' + fmt(amount) + ' to ' + cat + (visa ? ' on Purple Visa' : ' as cash'), false);
+  updateSyncUi();
+
+  // 3. Background sync
+  flushQueue();
+}
+
+async function handleReset() {
+  const q = loadQueue();
+  if (q.length > 0) {
+    showStatus('Sync queued entries first before resetting the cycle.', true);
+    flushQueue();
+    return;
+  }
+  if (!navigator.onLine) {
+    showStatus('Reconnect to the internet to reset the pay cycle.', true);
+    return;
+  }
+  if (!confirm('Reset the pay cycle?\n\n- Leftovers go to savings\n- Overdrafts carry over\n- Savings do not reset')) return;
+
+  setModalBusy(true, 'Resetting...');
+  try {
+    const resp = await apiPost({ action: 'reset' });
+    saveCachedState(resp.state);
+    renderState(resp.state);
+    showStatus('New cycle started!', false);
+  } catch (err) {
+    showStatus(err.message || 'Reset failed.', true);
+  } finally {
+    setModalBusy(false);
+    updateSyncUi();
+  }
+}
+
+function openConfigModal() {
+  const cfg = loadCfg();
+  $('apiUrlInput').value = cfg.apiUrl || '';
+  $('pinInput').value = cfg.pin || '';
+  $('configModal').classList.add('active');
+}
+
+function closeConfigModal() {
+  $('configModal').classList.remove('active');
+}
+
+function saveConfigModal() {
+  const apiUrl = $('apiUrlInput').value.trim();
+  const pin = $('pinInput').value.trim();
+  saveCfg({ apiUrl, pin });
+  closeConfigModal();
+  flushQueue();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(ICONS[el.dataset.icon])));
+  initDollarLoader();
+  renderVisaBtn();
+
+  const cached = loadCachedState();
+  if (cached) renderState(cached);
+  updateSyncUi();
+
+  const cfg = loadCfg();
+  if (!cfg.apiUrl || !cfg.pin) {
+    openConfigModal();
+  } else {
+    flushQueue();
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+});
+
+window.addEventListener('online', () => {
+  updateSyncUi('Back online — syncing...');
+  flushQueue();
+});
+window.addEventListener('offline', () => updateSyncUi());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) flushQueue();
+});
+</script>
+</body>
+</html>
